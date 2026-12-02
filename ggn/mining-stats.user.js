@@ -517,12 +517,20 @@
                         `Last Flame: ${formatDate(computed.lastFlameDate)} (${formatDaysAgo(computed.lastFlameDate)})`
                     ].join(' | ');
 
+                    const isFilteredRange = !!(computed.range.start || computed.range.end);
+
                     const rangeLine = (computed.range.start || computed.range.end)
                         ? `Range: ${computed.range.start || '…'} → ${computed.range.end || '…'}`
                         : 'Range: All Time';
 
+                    const rangeNote = isFilteredRange
+                        ? 'Note: Lines/Mine and Lines/Flame are still based on all-time actual IRC lines.'
+                        : '';
+
                     return (
-                        `${rangeLine}\n\n` +
+                        `${rangeLine}` +
+                        (rangeNote ? `\n${rangeNote}` : '') +
+                        `\n\n` +
                         `${normalStats}\n\n` +
                         `Gold Stats:\n${goldStats}\n\n` +
                         `Extended Stats:\n${extendedStats}`
@@ -1087,7 +1095,7 @@
                 // Create it once, then update its visibility in render().
                 const ircInfo = document.createElement('div');
                 ircInfo.textContent =
-                    'Copy for IRC puts included Gold Stats and/or Extended Stats on a second line, so they can be sent as a separate IRC message.';
+                    'Copy for IRC puts included Gold Stats and/or Extended Stats on a second line, so they can be sent as two separate IRC messages.';
 
                 Object.assign(ircInfo.style, {
                     marginTop: '10px',
