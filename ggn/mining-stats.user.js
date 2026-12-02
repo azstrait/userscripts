@@ -4,7 +4,7 @@
 // @license      MIT
 // @author       azstrait | fork of uwuMocha | credit to eaglebuns | credit to snowfudge for the date picker
 // @namespace    https://gazellegames.net/
-// @version      1.3.2
+// @version      1.3.3
 // @match        https://gazellegames.net/user.php?action=userlog*
 // @grant        GM.getValue
 // @grant        GM.setValue
@@ -53,6 +53,23 @@
         // YYYY-MM-DD or ''
         GM.getValue('mining_stats_date_end', '')
     ]);
+
+    // --- Hide modal scrollbar but keep scrollability ---
+    if (!document.getElementById('mining-stats-modal-style')) {
+        const style = document.createElement('style');
+        style.id = 'mining-stats-modal-style';
+        style.textContent = `
+          .mining-stats-modal {
+            scrollbar-width: none;        /* Firefox */
+            -ms-overflow-style: none;     /* old Edge/IE */
+          }
+          .mining-stats-modal::-webkit-scrollbar {
+            width: 0;
+            height: 0;                    /* Chrome/Safari */
+          }
+        `;
+        document.head.appendChild(style);
+    }
 
     // Persist checkbox settings without leaving rejected storage Promises unhandled.
     const saveSetting = async (key, value) => {
@@ -834,6 +851,9 @@
 
                 // ---- Modal shell ----
                 const modal = document.createElement('div');
+
+                // Add class so scrollbar can be hidden via injected CSS.
+                modal.classList.add('mining-stats-modal');
 
                 Object.assign(modal.style, {
                     position: 'fixed',
