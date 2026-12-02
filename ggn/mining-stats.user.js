@@ -4,7 +4,7 @@
 // @license      MIT
 // @author       azstrait | fork of uwuMocha | credit to eaglebuns | credit to snowfudge for the date picker
 // @namespace    https://gazellegames.net/
-// @version      1.3.0
+// @version      1.3.1
 // @match        https://gazellegames.net/user.php?action=userlog*
 // @grant        GM.getValue
 // @grant        GM.setValue
@@ -401,8 +401,6 @@
 
                     return {
                         range: { start, end },
-                        drops,
-                        flameEntries,
                         flameCounts,
                         oreCounts,
                         clayCount,
@@ -779,7 +777,7 @@
                             copyBtnIRC.value = originalText;
                             modal.remove();
                         }, 1000);
-                    } catch (err) {
+                    } catch {
                         alert('Failed to copy to clipboard');
                     }
                 };
@@ -804,7 +802,7 @@
                             copyBtnPlain.value = originalText;
                             modal.remove();
                         }, 1000);
-                    } catch (err) {
+                    } catch {
                         alert('Failed to copy to clipboard');
                     }
                 };
@@ -829,11 +827,12 @@
                             copyBtnForum.value = originalText;
                             modal.remove();
                         }, 1000);
-                    } catch (err) {
+                    } catch {
                         alert('Failed to copy to clipboard');
                     }
                 };
 
+                // ---- Modal shell ----
                 const modal = document.createElement('div');
 
                 Object.assign(modal.style, {
@@ -852,26 +851,49 @@
                 });
 
                 const container = document.createElement('div');
+                container.style.position = 'relative';
 
-                // Separate node for live-updating the stats text in the modal.
-                const statsDiv = document.createElement('div');
-                statsDiv.style.whiteSpace = 'pre-wrap';
+                // ---- Header row: title/link centered, close on right ----
+                const headerWrap = document.createElement('div');
+                headerWrap.style.position = 'relative';
+                headerWrap.style.marginBottom = '10px';
 
-                const titleHtml =
-                    `<div style="text-align:center; margin-bottom:10px;">` +
-                        `<div style="font-weight:700; font-size:1.25em;">Mining Stats</div>` +
-                        `<div style="font-style:italic; font-weight:400; font-size:0.85em; margin-top:2px;">` +
+                const titleWrap = document.createElement('div');
+                titleWrap.style.textAlign = 'center';
+
+                titleWrap.innerHTML =
+                    `<div style="font-weight:700; font-size:1.25em;">Mining Stats</div>` +
+                    `<div style="font-style:italic; font-weight:400; font-size:0.85em; margin-top:2px;">` +
                         `<a href="https://greasyfork.org/en/scripts/564508" target="_blank" rel="noopener noreferrer" ` +
                             `style="color:#bbb; text-decoration:underline;">azstrait fork</a>` +
-                        `</div>` +
                     `</div>`;
 
-                // ---- Date filter UI (top of modal) ----
+                const closeBtn = document.createElement('input');
+                closeBtn.type = 'submit';
+                closeBtn.value = 'Close';
+                Object.assign(closeBtn.style, {
+                    position: 'absolute',
+                    top: '0',
+                    right: '0'
+                });
+                closeBtn.onclick = (e) => {
+                    e.preventDefault();
+                    modal.remove();
+                };
+
+                headerWrap.appendChild(titleWrap);
+                headerWrap.appendChild(closeBtn);
+
+                const sep1 = document.createElement('div');
+                sep1.style.borderTop = '1px solid #444';
+                sep1.style.margin = '10px 0';
+
+                const sep2 = document.createElement('div');
+                sep2.style.borderTop = '1px solid #444';
+                sep2.style.margin = '10px 0';
+
+                // ---- Date filter UI (between separators) ----
                 const rangeWrap = document.createElement('div');
-                rangeWrap.style.margin = '10px 0 12px 0';
-                rangeWrap.style.borderTop = '1px solid #444';
-                rangeWrap.style.borderBottom = '1px solid #444';
-                rangeWrap.style.padding = '10px 0';
 
                 const buttonRow1 = document.createElement('div');
                 Object.assign(buttonRow1.style, {
@@ -899,50 +921,6 @@
                     marginTop: '10px',
                     flexWrap: 'wrap'
                 });
-
-                const makeRangeBtn = (label, token) => {
-                    const b = document.createElement('button');
-                    b.type = 'button';
-                    b.textContent = label;
-                    b.dataset.range = token;
-                    b.style.padding = '5px 10px';
-
-                    b.addEventListener('click', async () => {
-                        const { start, end } = buildPresetRange(token);
-
-                        if (token === 'all') {
-                            DATE_MODE = 'all';
-                            DATE_START = '';
-                            DATE_END = '';
-                        } else {
-                            DATE_MODE = token;
-                            DATE_START = start;
-                            DATE_END = end;
-                        }
-
-                        await saveSetting('mining_stats_date_mode', DATE_MODE);
-                        await saveSetting('mining_stats_date_start', DATE_START);
-                        await saveSetting('mining_stats_date_end', DATE_END);
-
-                        startInput.value = DATE_START || '';
-                        endInput.value = DATE_END || '';
-
-                        render();
-                    });
-
-                    return b;
-                };
-
-                buttonRow1.appendChild(makeRangeBtn('7 days', '7d'));
-                buttonRow1.appendChild(makeRangeBtn('30 days', '30d'));
-                buttonRow1.appendChild(makeRangeBtn('60 days', '60d'));
-                buttonRow1.appendChild(makeRangeBtn('90 days', '90d'));
-                buttonRow1.appendChild(makeRangeBtn('1 year', '1y'));
-
-                buttonRow2.appendChild(makeRangeBtn('This month', 'thisMonth'));
-                buttonRow2.appendChild(makeRangeBtn('Last month', 'lastMonth'));
-                buttonRow2.appendChild(makeRangeBtn('Year to date', 'ytd'));
-                buttonRow2.appendChild(makeRangeBtn('All Time', 'all'));
 
                 const startBox = document.createElement('div');
                 const endBox = document.createElement('div');
@@ -1010,20 +988,57 @@
                 inputsRow.appendChild(endBox);
                 inputsRow.appendChild(applyBtn);
 
+                const makeRangeBtn = (label, token) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.textContent = label;
+                    b.style.padding = '5px 10px';
+                    b.addEventListener('click', async () => {
+                        const { start, end } = buildPresetRange(token);
+
+                        if (token === 'all') {
+                            DATE_MODE = 'all';
+                            DATE_START = '';
+                            DATE_END = '';
+                        } else {
+                            DATE_MODE = token;
+                            DATE_START = start;
+                            DATE_END = end;
+                        }
+
+                        await saveSetting('mining_stats_date_mode', DATE_MODE);
+                        await saveSetting('mining_stats_date_start', DATE_START);
+                        await saveSetting('mining_stats_date_end', DATE_END);
+
+                        startInput.value = DATE_START || '';
+                        endInput.value = DATE_END || '';
+
+                        render();
+                    });
+                    return b;
+                };
+
+                buttonRow1.appendChild(makeRangeBtn('7 days', '7d'));
+                buttonRow1.appendChild(makeRangeBtn('30 days', '30d'));
+                buttonRow1.appendChild(makeRangeBtn('60 days', '60d'));
+                buttonRow1.appendChild(makeRangeBtn('90 days', '90d'));
+                buttonRow1.appendChild(makeRangeBtn('1 year', '1y'));
+
+                buttonRow2.appendChild(makeRangeBtn('This month', 'thisMonth'));
+                buttonRow2.appendChild(makeRangeBtn('Last month', 'lastMonth'));
+                buttonRow2.appendChild(makeRangeBtn('Year to date', 'ytd'));
+                buttonRow2.appendChild(makeRangeBtn('All Time', 'all'));
+
                 rangeWrap.appendChild(buttonRow1);
                 rangeWrap.appendChild(buttonRow2);
                 rangeWrap.appendChild(inputsRow);
 
-                // ---- Stats HTML ----
-                statsDiv.innerHTML = `${titleHtml}${statsDisplayHTML}`;
+                // ---- Stats block (after second separator) ----
+                const statsDiv = document.createElement('div');
+                statsDiv.style.whiteSpace = 'pre-wrap';
+                statsDiv.innerHTML = statsDisplayHTML;
 
-                container.appendChild(rangeWrap);
-                container.appendChild(statsDiv);
-
-                container.appendChild(copyBtnIRC);
-                container.appendChild(copyBtnPlain);
-                container.appendChild(copyBtnForum);
-
+                // ---- IRC info note ----
                 // Informational note for IRC's two-line output.
                 // Create it once, then update its visibility in render().
                 const ircInfo = document.createElement('div');
@@ -1036,27 +1051,6 @@
                     whiteSpace: 'normal',
                     overflowWrap: 'anywhere'
                 });
-
-                // Actually add the note to the modal.
-                container.appendChild(ircInfo);
-
-                const closeBtn = document.createElement('input');
-                closeBtn.type = 'submit';
-                closeBtn.value = 'Close';
-
-                Object.assign(closeBtn.style, {
-                    position: 'absolute',
-                    top: '10px',
-                    right: '10px',
-                    marginLeft: '0'
-                });
-
-                closeBtn.onclick = (e) => {
-                    e.preventDefault();
-                    modal.remove();
-                };
-
-                container.appendChild(closeBtn);
 
                 // --- Options UI (under the buttons) ---
                 const optsWrap = document.createElement('div');
@@ -1093,7 +1087,7 @@
                     // Modal always shows all stats, regardless of Include settings.
                     statsTextModal = buildStatsTextModalFull(computed);
                     statsDisplayHTML = buildStatsDisplayHTML(statsTextModal);
-                    statsDiv.innerHTML = `${titleHtml}${statsDisplayHTML}`;
+                    statsDiv.innerHTML = statsDisplayHTML;
 
                     // Ensure date inputs reflect clamped/persisted values (especially after presets)
                     startInput.value = DATE_START || '';
@@ -1187,6 +1181,18 @@
                 optsWrap.appendChild(cbExtended.label);
                 optsWrap.appendChild(cbBlast.label);
 
+                // ---- Assemble modal in requested order ----
+                container.appendChild(headerWrap);
+                container.appendChild(sep1);
+                container.appendChild(rangeWrap);
+                container.appendChild(sep2);
+                container.appendChild(statsDiv);
+
+                container.appendChild(copyBtnIRC);
+                container.appendChild(copyBtnPlain);
+                container.appendChild(copyBtnForum);
+
+                container.appendChild(ircInfo);
                 container.appendChild(optsWrap);
 
                 // Set initial IRC note visibility before displaying the modal.
