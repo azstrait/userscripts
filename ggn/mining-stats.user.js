@@ -4,7 +4,7 @@
 // @license      MIT
 // @author       azstrait | fork of uwuMocha | credit to eaglebuns | credit to snowfudge for the date picker
 // @namespace    https://gazellegames.net/
-// @version      1.3.4
+// @version      1.3.5
 // @match        https://gazellegames.net/user.php?action=userlog*
 // @grant        GM.getValue
 // @grant        GM.setValue
@@ -25,6 +25,7 @@
         USE_ABBREVIATED_ORE_NAMES,
         INCLUDE_FILLER_DROPS,
         INCLUDE_ORE_DROPS,
+        HIDE_LINE_BASED_IF_FILTERED,
         INCLUDE_GOLD_STATS,
         INCLUDE_EXTENDED_STATS,
         USE_BLAST_MODE,
@@ -40,6 +41,8 @@
         GM.getValue('mining_stats_include_filler_drops', true),
         // Configuration: Show ore breakdown (false = hide, true = show all ores)
         GM.getValue('mining_stats_include_ore_drops', true),
+        // Hide line-based calcs in copied text when a custom range is active
+        GM.getValue('mining_stats_hide_line_based_if_filtered', false),
         // Shows total and average gold income stats (false = hide, true = show)
         GM.getValue('mining_stats_show_gold_stats', false),
         // Shows max mines/day and days since stats (false = hide, true = show)
@@ -496,6 +499,11 @@
                 // Always shows filler, ores, Gold Stats, and Extended Stats.
                 // The Include checkboxes affect copied output only.
                 const buildStatsTextModalFull = (computed) => {
+                    const isFilteredRange = !!(computed.range.start || computed.range.end);
+
+                    const linesMineModal = `Lines/Mine: ${computed.linesPerMine}${isFilteredRange ? ' (All-time)' : ''}`;
+                    const linesFlameModal = `Lines/Flame: ${computed.linesPerFlame}${isFilteredRange ? ' (All-time)' : ''}`;
+
                     const normalStats =
                         `Mines: ${computed.totalMines}` +
                         ` | Flames: ${computed.totalFlames}` +
@@ -505,8 +513,8 @@
                         ` | ${buildOreBreakdownPartsPlain(computed).join(', ')}` +
                         ` | Total Ore: ${computed.totalOre}` +
                         ` | Staff Cards: ${computed.totalStaffCards}` +
-                        ` | Lines/Mine: ${computed.linesPerMine}` +
-                        ` | Lines/Flame: ${computed.linesPerFlame}` +
+                        ` | ${linesMineModal}` +
+                        ` | ${linesFlameModal}` +
                         ` | Mines/Flame: ${computed.minesPerFlame}`;
 
                     const goldStats = buildGoldStatsPlain(computed);
@@ -517,14 +525,12 @@
                         `Last Flame: ${formatDate(computed.lastFlameDate)} (${formatDaysAgo(computed.lastFlameDate)})`
                     ].join(' | ');
 
-                    const isFilteredRange = !!(computed.range.start || computed.range.end);
-
-                    const rangeLine = (computed.range.start || computed.range.end)
+                    const rangeLine = isFilteredRange
                         ? `Range: ${computed.range.start || '…'} → ${computed.range.end || '…'}`
                         : 'Range: All Time';
 
                     const rangeNote = isFilteredRange
-                        ? 'Note: Lines/Mine and Lines/Flame are still based on all-time actual IRC lines.'
+                        ? 'Note: Lines/Mine and Lines/Flame are still based on all-time actual IRC lines. Enable the "Hide line-based calculations" option to hide them from the copied text.'
                         : '';
 
                     return (
@@ -540,6 +546,9 @@
                 // ---- Copied Plain Text ----
                 // Obeys all Include settings.
                 const buildStatsTextPlainCopied = (computed) => {
+                    const isFilteredRange = !!(computed.range.start || computed.range.end);
+                    const hideLineBased = isFilteredRange && HIDE_LINE_BASED_IF_FILTERED;
+
                     const fillerPlain = INCLUDE_FILLER_DROPS
                         ? ` | ${getClayName()}: ${computed.clayCount} | ${getSandName()}: ${computed.sandCount}`
                         : '';
@@ -556,6 +565,10 @@
                         ? ` | ${buildExtendedStatsPlain(computed).join(' | ')}`
                         : '';
 
+                    const lineBasedPlain = hideLineBased
+                        ? ''
+                        : ` | Lines/Mine: ${computed.linesPerMine} | Lines/Flame: ${computed.linesPerFlame}`;
+
                     return (
                         `Mines: ${computed.totalMines}` +
                         ` | Flames: ${computed.totalFlames}` +
@@ -565,8 +578,7 @@
                         ` | Total Ore: ${computed.totalOre}` +
                         ` | Staff Cards: ${computed.totalStaffCards}` +
                         goldPlain +
-                        ` | Lines/Mine: ${computed.linesPerMine}` +
-                        ` | Lines/Flame: ${computed.linesPerFlame}` +
+                        lineBasedPlain +
                         ` | Mines/Flame: ${computed.minesPerFlame}` +
                         extendedPlain
                     );
@@ -576,6 +588,9 @@
                 // Same content/options as Plain Text,
                 // with each stat on its own line.
                 const buildStatsTextForumCopied = (computed) => {
+                    const isFilteredRange = !!(computed.range.start || computed.range.end);
+                    const hideLineBased = isFilteredRange && HIDE_LINE_BASED_IF_FILTERED;
+
                     const lines = [
                         `Mines: ${computed.totalMines}`,
                         `Flames: ${computed.totalFlames}`,
@@ -597,7 +612,11 @@
                         lines.push(buildGoldStatsPlain(computed));
                     }
 
-                    lines.push(`Lines/Mine: ${computed.linesPerMine}, Lines/Flame: ${computed.linesPerFlame}, Mines/Flame: ${computed.minesPerFlame}`);
+                    if (!hideLineBased) {
+                        lines.push(`Lines/Mine: ${computed.linesPerMine}, Lines/Flame: ${computed.linesPerFlame}`);
+                    }
+
+                    lines.push(`Mines/Flame: ${computed.minesPerFlame}`);
 
                     if (INCLUDE_EXTENDED_STATS) {
                         lines.push(...buildExtendedStatsPlain(computed));
@@ -610,6 +629,9 @@
                 // Normal stats stay on the first line.
                 // Included Gold Stats and/or Extended Stats go on a second line.
                 const buildStatsTextIRCCopied = (computed) => {
+                    const isFilteredRange = !!(computed.range.start || computed.range.end);
+                    const hideLineBased = isFilteredRange && HIDE_LINE_BASED_IF_FILTERED;
+
                     const oreBreakdownParts = buildOreBreakdownPartsIRC(computed);
 
                     let fillerIRC = '';
@@ -621,6 +643,10 @@
                     const oresIRC = INCLUDE_ORE_DROPS
                         ? ` • ${oreBreakdownParts.join(' • ')}`
                         : '';
+
+                    const lineBasedIRC = hideLineBased
+                        ? ''
+                        : ` • Lines/Mine [ ${computed.linesPerMine} ] • Lines/Flame [ ${computed.linesPerFlame} ]`;
 
                     const optionalIRCParts = [];
 
@@ -648,8 +674,7 @@
                         oresIRC +
                         ` • Total Ore [ ${computed.totalOre} ]` +
                         ` • Staff Cards [ ${computed.totalStaffCards} ]` +
-                        ` • Lines/Mine [ ${computed.linesPerMine} ]` +
-                        ` • Lines/Flame [ ${computed.linesPerFlame} ]` +
+                        lineBasedIRC +
                         ` • Mines/Flame [ ${computed.minesPerFlame} ]`;
 
                     const optionalStats = optionalIRCParts.length
@@ -873,7 +898,7 @@
                     padding: '20px',
                     zIndex: '10000',
                     color: 'white',
-                    width: '450px',
+                    width: '475px',
                     maxWidth: 'calc(100vw - 40px)',
                     boxSizing: 'border-box',
                     maxHeight: 'calc(100vh - 40px)',
@@ -1195,6 +1220,17 @@
                     }
                 );
 
+                // NEW checkbox: between ore breakdown and gold stats
+                const cbHideLineBased = makeCheckbox(
+                    'Hide line-based calculations in copied text (custom date range only)',
+                    HIDE_LINE_BASED_IF_FILTERED,
+                    (val) => {
+                        HIDE_LINE_BASED_IF_FILTERED = val;
+                        saveSetting('mining_stats_hide_line_based_if_filtered', val);
+                        render();
+                    }
+                );
+
                 const cbGold = makeCheckbox(
                     'Include Gold Stats in copied text',
                     INCLUDE_GOLD_STATS,
@@ -1229,11 +1265,12 @@
                 optsWrap.appendChild(cbAbbrev.label);
                 optsWrap.appendChild(cbFiller.label);
                 optsWrap.appendChild(cbOres.label);
+                optsWrap.appendChild(cbHideLineBased.label);
                 optsWrap.appendChild(cbGold.label);
                 optsWrap.appendChild(cbExtended.label);
                 optsWrap.appendChild(cbBlast.label);
 
-                // ---- Assemble modal in requested order ----
+                // ---- Assemble modal ----
                 container.appendChild(headerWrap);
                 container.appendChild(sep1);
                 container.appendChild(rangeWrap);
