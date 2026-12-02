@@ -4,7 +4,7 @@
 // @license      MIT
 // @author       azstrait | fork of uwuMocha | credit to eaglebuns | credit to snowfudge for the date picker
 // @namespace    https://gazellegames.net/
-// @version      1.3.1
+// @version      1.3.2
 // @match        https://gazellegames.net/user.php?action=userlog*
 // @grant        GM.getValue
 // @grant        GM.setValue
@@ -845,9 +845,12 @@
                     padding: '20px',
                     zIndex: '10000',
                     color: 'white',
-                    width: '400px',
+                    width: '450px',
                     maxWidth: 'calc(100vw - 40px)',
-                    boxSizing: 'border-box'
+                    boxSizing: 'border-box',
+                    maxHeight: 'calc(100vh - 40px)',
+                    overflowX: 'hidden',
+                    overflowY: 'auto'
                 });
 
                 const container = document.createElement('div');
@@ -874,7 +877,8 @@
                 Object.assign(closeBtn.style, {
                     position: 'absolute',
                     top: '0',
-                    right: '0'
+                    right: '0px',
+                    margin: '0'
                 });
                 closeBtn.onclick = (e) => {
                     e.preventDefault();
@@ -952,7 +956,17 @@
                 const applyBtn = document.createElement('button');
                 applyBtn.type = 'button';
                 applyBtn.textContent = 'Apply';
-                applyBtn.style.padding = '5px 10px';
+                Object.assign(applyBtn.style, {
+                    height: '30px',
+                    padding: '0 10px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxSizing: 'border-box',
+                    font: 'inherit',
+                    lineHeight: 'normal',
+                    cursor: 'pointer'
+                });
 
                 applyBtn.addEventListener('click', async () => {
                     DATE_MODE = 'custom';
@@ -992,7 +1006,17 @@
                     const b = document.createElement('button');
                     b.type = 'button';
                     b.textContent = label;
-                    b.style.padding = '5px 10px';
+                    Object.assign(b.style, {
+                        height: '30px',
+                        padding: '0 10px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxSizing: 'border-box',
+                        font: 'inherit',
+                        lineHeight: 'normal',
+                        cursor: 'pointer'
+                    });
                     b.addEventListener('click', async () => {
                         const { start, end } = buildPresetRange(token);
 
