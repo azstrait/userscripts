@@ -4,7 +4,7 @@
 // @license      MIT
 // @author       azstrait | fork of uwuMocha | credit to eaglebuns | credit to snowfudge for the date picker
 // @namespace    https://gazellegames.net/
-// @version      1.3.5
+// @version      1.3.5a
 // @match        https://gazellegames.net/user.php?action=userlog*
 // @grant        GM.getValue
 // @grant        GM.setValue
@@ -42,7 +42,7 @@
         // Configuration: Show ore breakdown (false = hide, true = show all ores)
         GM.getValue('mining_stats_include_ore_drops', true),
         // Hide line-based calcs in copied text when a custom range is active
-        GM.getValue('mining_stats_hide_line_based_if_filtered', false),
+        GM.getValue('mining_stats_hide_line_based_if_filtered', true),
         // Shows total and average gold income stats (false = hide, true = show)
         GM.getValue('mining_stats_show_gold_stats', false),
         // Shows max mines/day and days since stats (false = hide, true = show)
