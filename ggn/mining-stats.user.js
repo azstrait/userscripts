@@ -417,7 +417,9 @@
                     const totalStaffCards = staffCardCount;
                     const linesPerMine = (actualLines / (totalMines || 1)).toFixed(2);
                     const linesPerFlame = (actualLines / (totalFlames || 1)).toFixed(2);
-                    const minesPerFlame = (totalMines / (totalFlames || 1)).toFixed(2);
+                    const minesPerFlame =
+                        totalFlames === 0 ? (totalMines === 0 ? '0.00' : '∞')
+                        : (totalMines / totalFlames).toFixed(2);
 
                     return {
                         range: { start, end },
