@@ -4,7 +4,7 @@
 // @license      MIT
 // @author       azstrait | fork of uwuMocha | credit to eaglebuns | credit to snowfudge for the date picker
 // @namespace    https://gazellegames.net/
-// @version      1.3.5a
+// @version      1.3.6
 // @match        https://gazellegames.net/user.php?action=userlog*
 // @grant        GM.getValue
 // @grant        GM.setValue
