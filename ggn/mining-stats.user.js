@@ -4,7 +4,7 @@
 // @license      MIT
 // @author       azstrait | fork of uwuMocha | credit to eaglebuns | credit to snowfudge for the date picker
 // @namespace    https://gazellegames.net/
-// @version      1.3.6
+// @version      1.3.7
 // @match        https://gazellegames.net/user.php?action=userlog*
 // @grant        GM.getValue
 // @grant        GM.setValue
@@ -415,11 +415,9 @@
                         oreCounts.adamantium;
 
                     const totalStaffCards = staffCardCount;
-                    const linesPerMine = (actualLines / (totalMines || 1)).toFixed(2);
-                    const linesPerFlame = (actualLines / (totalFlames || 1)).toFixed(2);
-                    const minesPerFlame =
-                        totalFlames === 0 ? (totalMines === 0 ? '0.00' : '∞')
-                        : (totalMines / totalFlames).toFixed(2);
+                    const linesPerMine = totalMines === 0 ? '∞' : (actualLines / totalMines).toFixed(2);
+                    const linesPerFlame = (totalMines === 0 || totalFlames === 0) ? '∞' : (actualLines / totalFlames).toFixed(2);
+                    const minesPerFlame = (totalMines === 0 || totalFlames === 0) ? '∞' : (totalMines / totalFlames).toFixed(2);
 
                     return {
                         range: { start, end },
@@ -555,8 +553,9 @@
                         ? ` | ${getClayName()}: ${computed.clayCount} | ${getSandName()}: ${computed.sandCount}`
                         : '';
 
-                    const oresPlain = INCLUDE_ORE_DROPS
-                        ? ` | ${buildOreBreakdownPartsPlain(computed).join(', ')}`
+                    const orePlainParts = buildOreBreakdownPartsPlain(computed);
+                    const oresPlain = (INCLUDE_ORE_DROPS && computed.totalOre > 0 && orePlainParts.length)
+                        ? ` | ${orePlainParts.join(', ')}`
                         : '';
 
                     const goldPlain = INCLUDE_GOLD_STATS
@@ -603,8 +602,9 @@
                         lines.push(`${getClayName()}: ${computed.clayCount}, ${getSandName()}: ${computed.sandCount}`);
                     }
 
-                    if (INCLUDE_ORE_DROPS) {
-                        lines.push(buildOreBreakdownPartsPlain(computed).join(', '));
+                    const orePlainParts = buildOreBreakdownPartsPlain(computed);
+                    if (INCLUDE_ORE_DROPS && computed.totalOre > 0 && orePlainParts.length) {
+                        lines.push(orePlainParts.join(', '));
                     }
 
                     lines.push(`Total Ore: ${computed.totalOre}`);
@@ -642,7 +642,7 @@
                         fillerIRC += ` • ${getSandName()} [ ${computed.sandCount} ]`;
                     }
 
-                    const oresIRC = INCLUDE_ORE_DROPS
+                    const oresIRC = (INCLUDE_ORE_DROPS && computed.totalOre > 0 && oreBreakdownParts.length)
                         ? ` • ${oreBreakdownParts.join(' • ')}`
                         : '';
 
